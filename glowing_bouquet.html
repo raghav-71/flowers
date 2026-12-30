@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Glowing bouquet</title>
+<meta name="claude:search" content="An endlessly animated bouquet of roses made of glowing points of light on a black background. Drag to spin it, pinch or scroll to zoom, tap for sparkles, and adjust the glow or pause. A 3D particle flower animation with a handwritten love message.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
+<style>
+h1{position:fixed;top:calc(env(safe-area-inset-top,0px) + 2vh);left:0;right:0;margin:0;padding:0 12px;text-align:center;pointer-events:none;z-index:1;font:400 clamp(30px,min(9vw,6vh),60px)/1.2 'Great Vibes',cursive;text-shadow:0 0 8px #ff4d88,0 0 22px #ff4d88,0 0 40px #c22e68}
+h1 span{display:block;font-size:.65em}
+:root{color-scheme:dark;--bg:#000;--ink:#fff3e0;--rose:#ff4d88;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+button{background:none;color:var(--ink);border:1px solid var(--rose);border-radius:20px;padding:7px 18px;font:inherit}
+input{accent-color:var(--rose);width:110px;vertical-align:middle}
+#music-status{flex-basis:100%;margin:0;text-align:center;font-size:12px;color:var(--ink)}
+</style></head><body>
+<canvas id="c" aria-label="Glowing bouquet. Drag or use arrow keys to spin."></canvas>
+<h1>I love you, Bhoomi<span>You are my sweetest baby girl</span></h1>
+<div id="bar"><button id="song">Play song</button><button id="mine">Use my song</button><input id="file" type="file" accept="audio/*" hidden><button id="play">Pause</button><label>Glow <input id="glow" type="range" min="0" max="2.5" step=".05" value="1"></label><p id="music-status" role="status" aria-live="polite"></p></div>
+<script>
+const {sin,cos,sqrt,pow,exp,abs,PI,min,max,random}=Math;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const C=['#ff4d88','#ffe8c8','#c22e68'].map(rgb),GOLD=rgb('#ffc777'),SNOW=rgb('#fff3e0');
+const turn=([x,y,z],a,e=0)=>{const X=x*cos(e)+z*sin(e),Z=z*cos(e)-x*sin(e);return[X*cos(a)-y*sin(a),X*sin(a)+y*cos(a),Z]};
+const clamp=(v,a,b)=>min(b,max(a,v));
+
+function shape(bloom){
+  const P=[],col=[];
+  function grid(n,m,c,f){
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const lit=(i==n-1||j==0||j==m-1)?1:.62;
+      P.push(...f(i/(n-1),j/(m-1),i,j));
+      col.push(...c.map(v=>min(1,v*lit+(lit==1?.2:0))));
+    }
+  }
+  for(let k=0;k<10;k++){
+    const a=2.4*k-1.2,e=.74*sqrt(k/10),size=1.12-.035*k;
+    for(let j=0;j<24;j++){const f=j/24;
+      grid(24,21,C[k%2],(s,v)=>{const q=2*v-1;
+        const R=(.04+.36*f*bloom)*(.4+.6*pow(s,.6))+.17*f*bloom*s**5+.02*f*s**4*cos(9*q+j);
+        const z=(.56-.2*f)*s*(1-.24*pow(abs(q),1.6))-.14*f-.1*f*bloom*s**7;
+        const t=2.4*j+q*(1.05-.25*f);
+        return turn([size*R*cos(t),size*R*sin(t),1.85+size*z],a,e)});
+    }
+  }
+  for(let k=0;k<16;k++)grid(24,21,GOLD,(s,v)=>{const q=2*v-1,w=.13*sin(PI*pow(s,.8));
+    return turn(turn([.5*s,q*w,1.75+.35*s-.1*abs(q)],k),2.4*k,.55+.02*k)});
+  for(let k=0;k<260;k++){const g=Math.floor(k/10);
+    grid(7,7,SNOW,(m,v)=>{const c=2*PI*v,r=.016*sin(PI*m);
+      return turn([.13*sin(4*k)+r*cos(c),.13*cos(7*k)+r*sin(c),2.3+.13*sin(9*k)+.035*m],2.4*g+.7,.92*sqrt(g/26))});
+  }
+  grid(120,150,C[2],(u,v)=>{const h=2*u-1,c=2*PI*v;
+    const r=(.09+1.12*clamp(h,0,1)+.36*clamp(-h,0,1))*(1+.05*abs(h)*cos(16*c));
+    return[r*cos(c),r*sin(c),h>0?h*(1.22-.5*exp(-4*(1+sin(c)))):1.15*h]});
+  grid(150,13,SNOW,(u,v)=>{const t=2*PI*u,w=2*v-1;
+    return[.68*sin(t),.1*w-.24-.1*sin(t)**2,.27*sin(2*t)+.09*w+.03]});
+  for(const side of[-1,1])grid(150,13,SNOW,(u,v)=>{const w=2*v-1;
+    return[side*(.5*u+.1*sin(5*u))+.08*w,-.27-.12*sin(4*u)+.03*w,-1.05*u]});
+  grid(420,2,GOLD,(t,w)=>{const a=5.2*PI*t,R=1.18+.42*sin(5*t+.4);
+    return[R*cos(a),R*sin(a),-1.15+3.75*t+.004*w]});
+  return{P:new Float32Array(P),col:new Float32Array(col)};
+}
+
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true});
+if(!gl){document.body.textContent='This browser can’t show 3D graphics. Try another browser.';throw 0}
+const closed=shape(.86),open=shape(1),N=open.col.length/3;
+
+const vs=`attribute vec3 a,b,col;attribute float ph;
+uniform float t,ang,tilt,bloom,size,burst,dust;uniform vec2 sc;varying vec3 v;varying float al;
+void main(){
+ vec3 p=mix(a,b,bloom);
+ float c=cos(ang),s=sin(ang);
+ float x=p.x*c-p.y*s,y=p.x*s+p.y*c;
+ float up=p.z*cos(tilt)+y*sin(tilt),d=p.z*sin(tilt)-y*cos(tilt);
+ vec2 q=vec2(x,up-.75);
+ float tw=.88+.22*sin(t*3.+ph*6.283);
+ q+=burst*.25*vec2(sin(ph*91.),cos(ph*57.));
+ if(dust>.5){q=vec2(a.x,mod(a.y+t*(.08+.1*ph),6.)-3.);d=0.;tw=.3+.6*max(0.,sin(t*2.+ph*40.));}
+ gl_Position=vec4(q*sc,-d*.2,1.);
+ gl_PointSize=size*(1.+burst*step(.96,ph)*4.);
+ v=col*tw*clamp(.9+.16*d,.55,1.12);al=1.;
+}`;
+const fs=`precision mediump float;uniform float alpha,soft;varying vec3 v;
+void main(){
+ float r=length(gl_PointCoord-.5)*2.;
+ if(r>1.)discard;
+ float f=soft>.5?(1.-r)*(1.-r):1.;
+ gl_FragColor=vec4(v,alpha*f);
+}`;
+const prog=gl.createProgram();
+for(const[type,src]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(prog,s);
+}
+gl.linkProgram(prog);gl.useProgram(prog);
+const U={};for(const n of['t','ang','tilt','bloom','size','burst','dust','sc','alpha','soft'])U[n]=gl.getUniformLocation(prog,n);
+
+function buffers(o){return Object.entries(o).map(([name,[data,n]])=>{
+  const b=gl.createBuffer(),loc=gl.getAttribLocation(prog,name);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  return{b,loc,n}})}
+function use(list){for(const{b,loc,n}of list){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)}}
+const rand=n=>Float32Array.from({length:n},random);
+const flower=buffers({a:[closed.P,3],b:[open.P,3],col:[open.col,3],ph:[rand(N),1]});
+const D=260,dp=rand(D*3).map(v=>v*8-4);
+const motes=buffers({a:[dp,3],b:[dp,3],col:[Float32Array.from({length:D*3},(_,i)=>GOLD[i%3]),3],ph:[rand(D),1]});
+
+let ang=0,tilt=.38,zoom=1,spin=.6,playing=true,t=0,burst=0,last=0;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(calm)spin=.12;
+const pts=new Map();let moved=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0};
+cv.onpointermove=e=>{
+  const o=pts.get(e.pointerId);if(!o)return;
+  const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=abs(dx)+abs(dy);
+  if(pts.size==2){const other=[...pts].find(p=>p[0]!=e.pointerId)[1];
+    const before=Math.hypot(o[0]-other[0],o[1]-other[1]),after=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
+    if(before)zoom=clamp(zoom*after/before,.5,3)}
+  else{ang+=dx*.008;tilt=clamp(tilt+dy*.005,-.3,1.4)}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+};
+cv.onpointerup=e=>{if(moved<6)burst=1;pts.delete(e.pointerId)};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*exp(-e.deltaY*.001),.5,3)},{passive:false});
+const btn=document.getElementById('play'),glow=document.getElementById('glow');
+btn.onclick=()=>{playing=!playing;btn.textContent=playing?'Pause':'Play'};
+onkeydown=e=>{if(e.target==glow)return;
+  if(e.key=='ArrowLeft')ang-=.15;if(e.key=='ArrowRight')ang+=.15;
+  if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();btn.click()}};
+
+function frame(now){
+  const dt=min(.05,(now-last)/1000);last=now;
+  if(playing){t+=dt;if(!pts.size)ang+=dt*spin}
+  burst*=exp(-dt*2.5);
+  const dpr=min(devicePixelRatio,2),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;
+  if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const scale=min(h/5.3,w/4.2)*zoom,unit=scale/150,g=+glow.value;
+  gl.uniform2f(U.sc,2*scale/w,2*scale/h);
+  gl.uniform1f(U.t,t);gl.uniform1f(U.ang,ang);gl.uniform1f(U.tilt,tilt);gl.uniform1f(U.burst,burst);
+  gl.uniform1f(U.bloom,.5+.5*sin(t*.8));
+  gl.enable(gl.BLEND);
+  const draw=(size,alpha,soft,count,step)=>{gl.uniform1f(U.size,size);gl.uniform1f(U.alpha,alpha);gl.uniform1f(U.soft,soft);gl.drawArrays(gl.POINTS,0,count)};
+  // solid points
+  use(flower);gl.uniform1f(U.dust,0);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  draw(max(1,2.1*unit),.95,0,N);
+  // glow layers
+  gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+  draw(11*unit,.014*g,1,N);
+  // extra halo on the fairy lights, then dust
+  gl.uniform1f(U.size,16*unit);gl.uniform1f(U.alpha,.12*g);gl.drawArrays(gl.POINTS,N-840,840);
+  use(motes);gl.uniform1f(U.dust,1);draw(7*unit,.7,1,D);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// music: a file picked by the viewer
+const song=document.getElementById('song'),file=document.getElementById('file');
+let ac,out,own=null,src=null,on=false;
+function stop(){if(src){src.stop();src=null}if(out)out.disconnect();on=false;song.textContent='Play song'}
+async function start(){
+  if(!own){file.click();return}
+  stop();ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  out=ac.createGain();out.connect(ac.destination);
+  src=ac.createBufferSource();src.buffer=own;src.loop=true;src.connect(out);src.start();
+  on=true;song.textContent='Stop song';
+}
+song.onclick=()=>on?stop():start();
+const mine=document.getElementById('mine'),musicStatus=document.getElementById('music-status');
+mine.onclick=()=>file.click();
+file.onchange=async()=>{
+  const f=file.files[0];if(!f)return;
+  stop();ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  mine.textContent='Loading...';musicStatus.textContent=`Loading ${f.name}`;
+  try{
+    own=await ac.decodeAudioData(await f.arrayBuffer());
+    await ac.resume();start();mine.textContent='Change song';
+    musicStatus.textContent=`Playing ${f.name}`;
+  }
+  catch(e){own=null;mine.textContent='Use my song';musicStatus.textContent='Couldn’t play that file'}
+  file.value='';
+};
+</script></body></html>
